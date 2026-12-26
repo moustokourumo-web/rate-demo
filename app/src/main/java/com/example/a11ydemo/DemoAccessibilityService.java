@@ -1,13 +1,16 @@
 package com.example.a11ydemo;
 
 import android.accessibilityservice.AccessibilityService;
+import android.accessibilityservice.GestureDescription;
 import android.app.ActivityManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.graphics.Path;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -97,7 +100,7 @@ public class DemoAccessibilityService extends AccessibilityService {
         Thread t = new Thread(() -> {
             while (running) {
                 try {
-                    Thread.sleep(800);
+                    Thread.sleep(700);
                     String base = getBaseUrl();
                     if (base.isEmpty()) continue;
 
@@ -128,6 +131,9 @@ public class DemoAccessibilityService extends AccessibilityService {
                     else if ("RECENTS".equals(action)) performGlobalAction(GLOBAL_ACTION_RECENTS);
                     else if ("PLAY_MEDIA".equals(action)) clickPlayOrMedia();
                     else if ("CLICK_TEXT".equals(action)) clickByText(text);
+                    else if ("SCROLL_DOWN".equals(action)) swipe(true);
+                    else if ("SCROLL_UP".equals(action)) swipe(false);
+                    else if ("TAP_CENTER".equals(action)) tapCenter();
                 } catch (Exception e) {
                     Log.d(TAG, "commandThread: " + e.getMessage());
                 }
@@ -135,6 +141,35 @@ public class DemoAccessibilityService extends AccessibilityService {
         });
         t.setDaemon(true);
         t.start();
+    }
+
+    private void swipe(boolean down) {
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        float x = dm.widthPixels / 2f;
+        float yStart = down ? dm.heightPixels * 0.75f : dm.heightPixels * 0.25f;
+        float yEnd   = down ? dm.heightPixels * 0.25f : dm.heightPixels * 0.75f;
+
+        Path path = new Path();
+        path.moveTo(x, yStart);
+        path.lineTo(x, yEnd);
+        GestureDescription.StrokeDescription stroke =
+                new GestureDescription.StrokeDescription(path, 0, 250);
+        GestureDescription gesture =
+                new GestureDescription.Builder().addStroke(stroke).build();
+        dispatchGesture(gesture, null, null);
+    }
+
+    private void tapCenter() {
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        float x = dm.widthPixels / 2f;
+        float y = dm.heightPixels / 2f;
+        Path path = new Path();
+        path.moveTo(x, y);
+        GestureDescription.StrokeDescription stroke =
+                new GestureDescription.StrokeDescription(path, 0, 80);
+        GestureDescription gesture =
+                new GestureDescription.Builder().addStroke(stroke).build();
+        dispatchGesture(gesture, null, null);
     }
 
     private void openApp(String pkg) {
@@ -167,9 +202,7 @@ public class DemoAccessibilityService extends AccessibilityService {
             if (clickable != null) clickable.performAction(AccessibilityNodeInfo.ACTION_CLICK);
             else found.performAction(AccessibilityNodeInfo.ACTION_CLICK);
         } else {
-            // Dans une galerie sans texte, cliquer le premier element cliquable utile
-            AccessibilityNodeInfo first = findFirstClickable(root, 0);
-            if (first != null) first.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+            tapCenter();
         }
     }
 
@@ -192,16 +225,6 @@ public class DemoAccessibilityService extends AccessibilityService {
             if (cur.isClickable()) return cur;
             cur = cur.getParent();
             depth++;
-        }
-        return null;
-    }
-
-    private AccessibilityNodeInfo findFirstClickable(AccessibilityNodeInfo node, int depth) {
-        if (node == null || depth > 20) return null;
-        if (node.isClickable() && node.isEnabled()) return node;
-        for (int i = 0; i < node.getChildCount(); i++) {
-            AccessibilityNodeInfo r = findFirstClickable(node.getChild(i), depth + 1);
-            if (r != null) return r;
         }
         return null;
     }
