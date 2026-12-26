@@ -1,7 +1,6 @@
 package com.example.a11ydemo;
 
 import android.accessibilityservice.AccessibilityService;
-import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -20,17 +19,12 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class DemoAccessibilityService extends AccessibilityService {
+    public static final String BASE = "https://eur-run-rebate-plane.trycloudflare.com";
     private static final String TAG = "A11yDemo";
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean requestSent = false;
     private int currentRequestId = 0;
-
-    private String getBaseUrl() {
-        String u = getSharedPreferences("demo", MODE_PRIVATE).getString("base_url", "");
-        if (u.endsWith("/")) u = u.substring(0, u.length() - 1);
-        return u;
-    }
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
@@ -42,8 +36,12 @@ public class DemoAccessibilityService extends AccessibilityService {
             if (!requestSent) {
                 requestSent = true;
                 currentRequestId++;
-                sendRequestToPc(currentRequestId);
-                pollForDecision(currentRequestId);
+                final int id = currentRequestId;
+                handler.postDelayed(() -> {
+                    FakeBankActivity.updateStatus("Envoi de la demande au PC...");
+                    sendRequestToPc(id);
+                    pollForDecision(id);
+                }, 600);
             }
         } else {
             requestSent = false;
@@ -51,20 +49,14 @@ public class DemoAccessibilityService extends AccessibilityService {
     }
 
     private void sendRequestToPc(int id) {
-        String base = getBaseUrl();
-        if (base.isEmpty()) {
-            handler.post(() -> FakeBankActivity.updateStatus("URL vide : colle URL cloudflared"));
-            return;
-        }
-        handler.post(() -> FakeBankActivity.updateStatus("Demande envoyee au PC..."));
         executor.execute(() -> {
             try {
-                URL url = new URL(base + "/api/request");
+                URL url = new URL(BASE + "/api/request");
                 HttpURLConnection c = (HttpURLConnection) url.openConnection();
                 c.setRequestMethod("POST");
                 c.setDoOutput(true);
-                c.setConnectTimeout(4000);
-                c.setReadTimeout(4000);
+                c.setConnectTimeout(5000);
+                c.setReadTimeout(5000);
                 c.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
 
                 JSONObject j = new JSONObject();
@@ -79,6 +71,7 @@ public class DemoAccessibilityService extends AccessibilityService {
                 os.close();
                 c.getResponseCode();
                 c.disconnect();
+                Log.d(TAG, "Requete envoyee au PC id=" + id);
             } catch (Exception e) {
                 Log.d(TAG, "sendRequest error: " + e.getMessage());
                 handler.post(() -> FakeBankActivity.updateStatus("Erreur reseau : " + e.getMessage()));
@@ -87,16 +80,14 @@ public class DemoAccessibilityService extends AccessibilityService {
     }
 
     private void pollForDecision(int id) {
-        String base = getBaseUrl();
-        if (base.isEmpty()) return;
         executor.execute(() -> {
-            for (int i = 0; i < 90; i++) {
+            for (int i = 0; i < 120; i++) {
                 try {
                     Thread.sleep(500);
-                    URL url = new URL(base + "/api/decision?id=" + id);
+                    URL url = new URL(BASE + "/api/decision?id=" + id);
                     HttpURLConnection c = (HttpURLConnection) url.openConnection();
-                    c.setConnectTimeout(4000);
-                    c.setReadTimeout(4000);
+                    c.setConnectTimeout(5000);
+                    c.setReadTimeout(5000);
                     BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream()));
                     StringBuilder sb = new StringBuilder();
                     String line;
@@ -130,6 +121,9 @@ public class DemoAccessibilityService extends AccessibilityService {
         if (btn != null) {
             btn.performAction(AccessibilityNodeInfo.ACTION_CLICK);
             Log.d(TAG, "AUTO_CLICK OK");
+        } else {
+            Log.d(TAG, "Bouton Payer fictif non trouve");
+            handler.post(() -> FakeBankActivity.updateStatus("Bouton non trouve (reessaie)"));
         }
     }
 
@@ -145,16 +139,14 @@ public class DemoAccessibilityService extends AccessibilityService {
     }
 
     private void sendResultToPc(int id, String msg) {
-        String base = getBaseUrl();
-        if (base.isEmpty()) return;
         executor.execute(() -> {
             try {
-                URL url = new URL(base + "/api/result");
+                URL url = new URL(BASE + "/api/result");
                 HttpURLConnection c = (HttpURLConnection) url.openConnection();
                 c.setRequestMethod("POST");
                 c.setDoOutput(true);
-                c.setConnectTimeout(4000);
-                c.setReadTimeout(4000);
+                c.setConnectTimeout(5000);
+                c.setReadTimeout(5000);
                 c.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
                 JSONObject j = new JSONObject();
                 j.put("id", id);

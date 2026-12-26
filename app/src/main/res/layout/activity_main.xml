@@ -3,40 +3,33 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="18dp">
+    android:padding="20dp">
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="DEMO RAT - VALIDATION SUR PC"
+        android:text="DEMO RAT - URL INTEGREE"
         android:textSize="18sp"
         android:textStyle="bold"
-        android:layout_marginBottom="8dp" />
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Colle ici URL cloudflared (https://....trycloudflare.com)"
-        android:textSize="13sp" />
-
-    <EditText
-        android:id="@+id/etBaseUrl"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:inputType="textUri"
-        android:hint="https://xxxx.trycloudflare.com"
-        android:layout_marginBottom="14dp" />
+        android:layout_marginBottom="12dp" />
 
     <Button
         android:id="@+id/btnOpenA11y"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="1. Activer Accessibilite"
-        android:layout_marginBottom="10dp" />
+        android:text="1. Activer Accessibilite (obligatoire)"
+        android:layout_marginBottom="12dp" />
 
     <Button
         android:id="@+id/btnBank"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="2. Ouvrir Fausse Banque (envoie demande au PC)" />
+        android:text="2. Ouvrir Fausse Banque (envoie au PC)"
+        android:layout_marginBottom="12dp" />
+
+    <Button
+        android:id="@+id/btnTestPc"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="3. Tester la connexion PC" />
 </LinearLayout>
