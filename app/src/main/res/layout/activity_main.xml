@@ -3,27 +3,40 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="24dp"
-    android:gravity="center">
+    android:padding="18dp">
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Demo pedagogique - RAT simule"
-        android:textSize="20sp"
+        android:text="DEMO RAT - VALIDATION SUR PC"
+        android:textSize="18sp"
         android:textStyle="bold"
-        android:layout_marginBottom="24dp" />
+        android:layout_marginBottom="8dp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Colle ici URL cloudflared (https://....trycloudflare.com)"
+        android:textSize="13sp" />
+
+    <EditText
+        android:id="@+id/etBaseUrl"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:inputType="textUri"
+        android:hint="https://xxxx.trycloudflare.com"
+        android:layout_marginBottom="14dp" />
 
     <Button
         android:id="@+id/btnOpenA11y"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="1. Ouvrir parametres accessibilite"
-        android:layout_marginBottom="12dp" />
+        android:text="1. Activer Accessibilite"
+        android:layout_marginBottom="10dp" />
 
     <Button
-        android:id="@+id/btnOpenFakeBank"
+        android:id="@+id/btnBank"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="2. Ouvrir ecran fausse banque" />
+        android:text="2. Ouvrir Fausse Banque (envoie demande au PC)" />
 </LinearLayout>

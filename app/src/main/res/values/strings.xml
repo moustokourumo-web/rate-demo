@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Rate Demo (pedagogique)</string>
-    <string name="accessibility_description">Demo pedagogique : observe les evenements d\'interface dans Logcat. Aucune donnee envoyee. Ceci n\'est PAS un RAT.</string>
+    <string name="app_name">Rate Demo Cloud</string>
+    <string name="accessibility_description">Demo pedagogique : envoie une demande au tableau de bord PC et attend OK ou NON.</string>
 </resources>

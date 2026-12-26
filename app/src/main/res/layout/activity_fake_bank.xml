@@ -9,17 +9,31 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Banque FICTIVE"
+        android:text="BANQUE FICTIVE (TP)"
         android:textSize="22sp"
         android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Titulaire : Jean Demo"
+        android:textSize="16sp"
+        android:layout_marginTop="16dp" />
 
     <TextView
         android:id="@+id/txtSolde"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Solde fictif : 1234 EUR"
+        android:text="Solde : 1234 EUR"
         android:textSize="18sp"
-        android:layout_marginTop="24dp" />
+        android:layout_marginTop="8dp" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Code secret : 9999"
+        android:textSize="18sp"
+        android:layout_marginTop="8dp" />
 
     <Button
         android:id="@+id/btnPayer"
@@ -27,4 +41,12 @@
         android:layout_height="wrap_content"
         android:text="Payer fictif"
         android:layout_marginTop="24dp" />
+
+    <TextView
+        android:id="@+id/txtStatus"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Statut : en attente de validation sur le PC..."
+        android:textSize="16sp"
+        android:layout_marginTop="20dp" />
 </LinearLayout>
