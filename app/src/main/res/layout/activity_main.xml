@@ -1,35 +1,63 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:padding="20dp">
+    android:layout_height="match_parent">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="DEMO RAT - URL INTEGREE"
-        android:textSize="18sp"
-        android:textStyle="bold"
-        android:layout_marginBottom="12dp" />
-
-    <Button
-        android:id="@+id/btnOpenA11y"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="1. Activer Accessibilite (obligatoire)"
-        android:layout_marginBottom="12dp" />
+        android:orientation="vertical"
+        android:padding="18dp">
 
-    <Button
-        android:id="@+id/btnBank"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="2. Ouvrir Fausse Banque (envoie au PC)"
-        android:layout_marginBottom="12dp" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="DEMO RAT - APK UNIVERSEL"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="8dp" />
 
-    <Button
-        android:id="@+id/btnTestPc"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="3. Tester la connexion PC" />
-</LinearLayout>
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Scanne le QR code affiche sur le PC ou colle l URL :"
+            android:textSize="13sp" />
+
+        <EditText
+            android:id="@+id/etBaseUrl"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="textUri"
+            android:hint="https://xxxx.trycloudflare.com"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="10dp" />
+
+        <Button
+            android:id="@+id/btnScanQr"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Scanner le QR Code du PC"
+            android:layout_marginBottom="8dp" />
+
+        <Button
+            android:id="@+id/btnSaveTest"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Enregistrer URL + Tester PC"
+            android:layout_marginBottom="14dp" />
+
+        <Button
+            android:id="@+id/btnOpenA11y"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="1. Activer Accessibilite"
+            android:layout_marginBottom="8dp" />
+
+        <Button
+            android:id="@+id/btnBank"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="2. Ouvrir Fausse Banque"
+            android:layout_marginBottom="8dp" />
+    </LinearLayout>
+</ScrollView>

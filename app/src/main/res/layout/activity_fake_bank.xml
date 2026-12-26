@@ -21,7 +21,6 @@
         android:layout_marginTop="16dp" />
 
     <TextView
-        android:id="@+id/txtSolde"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Solde : 1234 EUR"
@@ -46,7 +45,7 @@
         android:id="@+id/txtStatus"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Statut : en attente de validation sur le PC..."
+        android:text="Statut : en attente..."
         android:textSize="16sp"
         android:layout_marginTop="20dp" />
 </LinearLayout>
