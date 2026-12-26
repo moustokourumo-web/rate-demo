@@ -7,20 +7,46 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="18dp">
+        android:padding="16dp">
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="DEMO RAT - APK UNIVERSEL"
-            android:textSize="18sp"
+            android:text="DEMO PEDAGOGIQUE - ACCES CONTROLE"
+            android:textSize="17sp"
             android:textStyle="bold"
-            android:layout_marginBottom="8dp" />
+            android:layout_marginBottom="6dp" />
+
+        <TextView
+            android:id="@+id/tvA11yStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Accessibilite : NON ACTIVE"
+            android:textColor="#dc2626"
+            android:textStyle="bold"
+            android:padding="8dp"
+            android:background="#1e293b"
+            android:layout_marginBottom="10dp" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Scanne le QR code affiche sur le PC ou colle l URL :"
+            android:text="ETAPE 0 (obligatoire) : Autoriser les parametres restreints"
+            android:textStyle="bold"
+            android:textSize="14sp"
+            android:layout_marginBottom="4dp" />
+
+        <Button
+            android:id="@+id/btnRestrictedGuide"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="0. Ouvrir Infos Appli (3 points -> Autoriser)"
+            android:layout_marginBottom="12dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="URL Cloudflare (scan QR ou coller) :"
             android:textSize="13sp" />
 
         <EditText
@@ -29,15 +55,14 @@
             android:layout_height="wrap_content"
             android:inputType="textUri"
             android:hint="https://xxxx.trycloudflare.com"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="10dp" />
+            android:layout_marginBottom="6dp" />
 
         <Button
             android:id="@+id/btnScanQr"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Scanner le QR Code du PC"
-            android:layout_marginBottom="8dp" />
+            android:layout_marginBottom="6dp" />
 
         <Button
             android:id="@+id/btnSaveTest"
@@ -50,14 +75,21 @@
             android:id="@+id/btnOpenA11y"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="1. Activer Accessibilite"
-            android:layout_marginBottom="8dp" />
+            android:text="1. Ouvrir Parametres Accessibilite"
+            android:layout_marginBottom="10dp" />
 
         <Button
             android:id="@+id/btnBank"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="2. Ouvrir Fausse Banque"
-            android:layout_marginBottom="8dp" />
+            android:layout_marginBottom="12dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Note Galerie/Video : pas de flux video (trop lourd pour le serveur). Utiliser les boutons 'Lire video' ou 'Cliquer texte' dans le tableau de bord PC."
+            android:textSize="12sp"
+            android:textColor="#94a3b8" />
     </LinearLayout>
 </ScrollView>

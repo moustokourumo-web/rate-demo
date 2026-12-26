@@ -1,6 +1,8 @@
 package com.example.a11ydemo;
 
 import android.accessibilityservice.AccessibilityService;
+import android.app.ActivityManager;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -19,13 +21,15 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class DemoAccessibilityService extends AccessibilityService {
     private static final String TAG = "A11yDemo";
-    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final ExecutorService executor = Executors.newFixedThreadPool(4);
     private final Handler handler = new Handler(Looper.getMainLooper());
     private long lastRequestTime = 0;
     private long lastScreenTime = 0;
@@ -44,7 +48,7 @@ public class DemoAccessibilityService extends AccessibilityService {
         super.onServiceConnected();
         running = true;
         sendAppsToPc();
-        startCommandPoller();
+        startCommandThread();
     }
 
     private void sendAppsToPc() {
@@ -65,30 +69,35 @@ public class DemoAccessibilityService extends AccessibilityService {
                 }
                 JSONObject body = new JSONObject();
                 body.put("apps", arr);
-
-                URL url = new URL(base + "/api/apps");
-                HttpURLConnection c = (HttpURLConnection) url.openConnection();
-                c.setRequestMethod("POST");
-                c.setDoOutput(true);
-                c.setConnectTimeout(6000);
-                c.setReadTimeout(6000);
-                c.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-                OutputStream os = c.getOutputStream();
-                os.write(body.toString().getBytes(StandardCharsets.UTF_8));
-                os.close();
-                c.getResponseCode();
-                c.disconnect();
+                postJson(base + "/api/apps", body);
             } catch (Exception e) {
-                Log.d(TAG, "sendApps error: " + e.getMessage());
+                Log.d(TAG, "sendApps: " + e.getMessage());
             }
         });
     }
 
-    private void startCommandPoller() {
-        executor.execute(() -> {
+    private void postJson(String urlStr, JSONObject body) {
+        try {
+            URL url = new URL(urlStr);
+            HttpURLConnection c = (HttpURLConnection) url.openConnection();
+            c.setRequestMethod("POST");
+            c.setDoOutput(true);
+            c.setConnectTimeout(5000);
+            c.setReadTimeout(5000);
+            c.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+            OutputStream os = c.getOutputStream();
+            os.write(body.toString().getBytes(StandardCharsets.UTF_8));
+            os.close();
+            c.getResponseCode();
+            c.disconnect();
+        } catch (Exception ignored) {}
+    }
+
+    private void startCommandThread() {
+        Thread t = new Thread(() -> {
             while (running) {
                 try {
-                    Thread.sleep(1500);
+                    Thread.sleep(800);
                     String base = getBaseUrl();
                     if (base.isEmpty()) continue;
 
@@ -104,27 +113,111 @@ public class DemoAccessibilityService extends AccessibilityService {
                     c.disconnect();
 
                     String resp = sb.toString().trim();
-                    if (resp.isEmpty() || resp.equals("{}") || resp.contains("\"action\":null")) continue;
+                    if (resp.isEmpty() || resp.equals("{}")) continue;
 
                     JSONObject cmd = new JSONObject(resp);
                     String action = cmd.optString("action", "");
-                    if ("OPEN_APP".equals(action)) {
-                        String pkg = cmd.optString("package", "");
-                        Intent launch = getPackageManager().getLaunchIntentForPackage(pkg);
-                        if (launch != null) {
-                            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                            startActivity(launch);
-                        }
-                    } else if ("HOME".equals(action)) {
-                        performGlobalAction(GLOBAL_ACTION_HOME);
-                    } else if ("BACK".equals(action)) {
-                        performGlobalAction(GLOBAL_ACTION_BACK);
-                    }
+                    String pkg = cmd.optString("package", "");
+                    String text = cmd.optString("text", "");
+                    if (action == null || action.isEmpty() || action.equals("null")) continue;
+
+                    if ("OPEN_APP".equals(action)) openApp(pkg);
+                    else if ("CLOSE_APP".equals(action)) closeApp(pkg);
+                    else if ("HOME".equals(action)) performGlobalAction(GLOBAL_ACTION_HOME);
+                    else if ("BACK".equals(action)) performGlobalAction(GLOBAL_ACTION_BACK);
+                    else if ("RECENTS".equals(action)) performGlobalAction(GLOBAL_ACTION_RECENTS);
+                    else if ("PLAY_MEDIA".equals(action)) clickPlayOrMedia();
+                    else if ("CLICK_TEXT".equals(action)) clickByText(text);
                 } catch (Exception e) {
-                    Log.d(TAG, "poller: " + e.getMessage());
+                    Log.d(TAG, "commandThread: " + e.getMessage());
                 }
             }
         });
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private void openApp(String pkg) {
+        try {
+            Intent launch = getPackageManager().getLaunchIntentForPackage(pkg);
+            if (launch != null) {
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(launch);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void closeApp(String pkg) {
+        try {
+            performGlobalAction(GLOBAL_ACTION_HOME);
+            ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+            if (am != null && pkg != null && !pkg.isEmpty() && !pkg.equals(getPackageName())) {
+                am.killBackgroundProcesses(pkg);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void clickPlayOrMedia() {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return;
+        String[] keys = {"play", "lire", "lecture", "video", "vidéo", "media", "média", "pause", "▶"};
+        AccessibilityNodeInfo found = findNodeContaining(root, keys);
+        if (found != null) {
+            AccessibilityNodeInfo clickable = findClickableParent(found);
+            if (clickable != null) clickable.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+            else found.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+        } else {
+            // Dans une galerie sans texte, cliquer le premier element cliquable utile
+            AccessibilityNodeInfo first = findFirstClickable(root, 0);
+            if (first != null) first.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+        }
+    }
+
+    private void clickByText(String text) {
+        if (text == null || text.trim().isEmpty()) return;
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return;
+        AccessibilityNodeInfo found = findNodeContaining(root, new String[]{text.toLowerCase(Locale.ROOT)});
+        if (found != null) {
+            AccessibilityNodeInfo clickable = findClickableParent(found);
+            if (clickable != null) clickable.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+            else found.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+        }
+    }
+
+    private AccessibilityNodeInfo findClickableParent(AccessibilityNodeInfo node) {
+        AccessibilityNodeInfo cur = node;
+        int depth = 0;
+        while (cur != null && depth < 6) {
+            if (cur.isClickable()) return cur;
+            cur = cur.getParent();
+            depth++;
+        }
+        return null;
+    }
+
+    private AccessibilityNodeInfo findFirstClickable(AccessibilityNodeInfo node, int depth) {
+        if (node == null || depth > 20) return null;
+        if (node.isClickable() && node.isEnabled()) return node;
+        for (int i = 0; i < node.getChildCount(); i++) {
+            AccessibilityNodeInfo r = findFirstClickable(node.getChild(i), depth + 1);
+            if (r != null) return r;
+        }
+        return null;
+    }
+
+    private AccessibilityNodeInfo findNodeContaining(AccessibilityNodeInfo node, String[] keys) {
+        if (node == null) return null;
+        String t = node.getText() != null ? node.getText().toString().toLowerCase(Locale.ROOT) : "";
+        String d = node.getContentDescription() != null ? node.getContentDescription().toString().toLowerCase(Locale.ROOT) : "";
+        for (String k : keys) {
+            if (t.contains(k) || d.contains(k)) return node;
+        }
+        for (int i = 0; i < node.getChildCount(); i++) {
+            AccessibilityNodeInfo r = findNodeContaining(node.getChild(i), keys);
+            if (r != null) return r;
+        }
+        return null;
     }
 
     @Override
@@ -133,19 +226,21 @@ public class DemoAccessibilityService extends AccessibilityService {
         String pkg = event.getPackageName() != null ? event.getPackageName().toString() : "";
         String cls = event.getClassName() != null ? event.getClassName().toString() : "";
 
-        StringBuilder sb = new StringBuilder();
-        if (event.getText() != null) {
-            for (CharSequence t : event.getText()) {
-                if (sb.length() > 0) sb.append(" | ");
-                sb.append(t);
-            }
-        }
-        String text = sb.toString();
-
         long now = System.currentTimeMillis();
-        if (now - lastScreenTime > 600) {
+        if (now - lastScreenTime > 500) {
             lastScreenTime = now;
-            sendScreenToPc(pkg, cls, text);
+            String fullText = getScreenText();
+            if (fullText.isEmpty()) {
+                StringBuilder sb = new StringBuilder();
+                if (event.getText() != null) {
+                    for (CharSequence t : event.getText()) {
+                        if (sb.length() > 0) sb.append(" | ");
+                        sb.append(t);
+                    }
+                }
+                fullText = sb.toString();
+            }
+            sendScreenToPc(pkg, cls, fullText);
         }
 
         if (pkg.equals("com.example.a11ydemo") && cls.contains("FakeBankActivity")) {
@@ -157,9 +252,36 @@ public class DemoAccessibilityService extends AccessibilityService {
                     FakeBankActivity.updateStatus("Envoi de la demande au PC...");
                     sendRequestToPc(id);
                     pollForDecision(id);
-                }, 500);
+                }, 400);
             }
         }
+    }
+
+    private String getScreenText() {
+        try {
+            AccessibilityNodeInfo root = getRootInActiveWindow();
+            if (root == null) return "";
+            List<String> out = new ArrayList<>();
+            collectTexts(root, out, 0);
+            StringBuilder sb = new StringBuilder();
+            for (String s : out) {
+                s = s.trim();
+                if (s.isEmpty() || sb.indexOf(s) >= 0) continue;
+                if (sb.length() > 0) sb.append(" | ");
+                sb.append(s);
+                if (sb.length() > 500) break;
+            }
+            return sb.toString();
+        } catch (Exception e) { return ""; }
+    }
+
+    private void collectTexts(AccessibilityNodeInfo node, List<String> out, int depth) {
+        if (node == null || depth > 25 || out.size() > 60) return;
+        CharSequence txt = node.getText();
+        if (txt != null && txt.length() > 0) out.add(txt.toString());
+        CharSequence desc = node.getContentDescription();
+        if (desc != null && desc.length() > 0) out.add(desc.toString());
+        for (int i = 0; i < node.getChildCount(); i++) collectTexts(node.getChild(i), out, depth + 1);
     }
 
     private void sendScreenToPc(String pkg, String cls, String text) {
@@ -171,18 +293,7 @@ public class DemoAccessibilityService extends AccessibilityService {
                 j.put("pkg", pkg);
                 j.put("class", cls);
                 j.put("text", text);
-                URL url = new URL(base + "/api/screen");
-                HttpURLConnection c = (HttpURLConnection) url.openConnection();
-                c.setRequestMethod("POST");
-                c.setDoOutput(true);
-                c.setConnectTimeout(4000);
-                c.setReadTimeout(4000);
-                c.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-                OutputStream os = c.getOutputStream();
-                os.write(j.toString().getBytes(StandardCharsets.UTF_8));
-                os.close();
-                c.getResponseCode();
-                c.disconnect();
+                postJson(base + "/api/screen", j);
             } catch (Exception ignored) {}
         });
     }
@@ -192,29 +303,14 @@ public class DemoAccessibilityService extends AccessibilityService {
         if (base.isEmpty()) return;
         executor.execute(() -> {
             try {
-                URL url = new URL(base + "/api/request");
-                HttpURLConnection c = (HttpURLConnection) url.openConnection();
-                c.setRequestMethod("POST");
-                c.setDoOutput(true);
-                c.setConnectTimeout(6000);
-                c.setReadTimeout(6000);
-                c.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-
                 JSONObject j = new JSONObject();
                 j.put("id", id);
                 j.put("title", "Lire ecran Banque + cliquer Payer");
                 j.put("app", "Fausse Banque");
                 j.put("texts", "Solde : 1234 EUR | Code secret : 9999 | Bouton : Payer fictif");
                 j.put("action", "Cliquer sur Payer fictif");
-
-                OutputStream os = c.getOutputStream();
-                os.write(j.toString().getBytes(StandardCharsets.UTF_8));
-                os.close();
-                c.getResponseCode();
-                c.disconnect();
-            } catch (Exception e) {
-                Log.d(TAG, "sendRequest: " + e.getMessage());
-            }
+                postJson(base + "/api/request", j);
+            } catch (Exception ignored) {}
         });
     }
 
@@ -256,19 +352,9 @@ public class DemoAccessibilityService extends AccessibilityService {
 
     private void performAutoClick() {
         AccessibilityNodeInfo root = getRootInActiveWindow();
-        AccessibilityNodeInfo btn = findText(root, "Payer fictif");
+        if (root == null) return;
+        AccessibilityNodeInfo btn = findNodeContaining(root, new String[]{"payer fictif"});
         if (btn != null) btn.performAction(AccessibilityNodeInfo.ACTION_CLICK);
-    }
-
-    private AccessibilityNodeInfo findText(AccessibilityNodeInfo node, String target) {
-        if (node == null) return null;
-        CharSequence txt = node.getText();
-        if (txt != null && target.equals(txt.toString())) return node;
-        for (int i = 0; i < node.getChildCount(); i++) {
-            AccessibilityNodeInfo found = findText(node.getChild(i), target);
-            if (found != null) return found;
-        }
-        return null;
     }
 
     private void sendResultToPc(int id, String msg) {
@@ -276,21 +362,10 @@ public class DemoAccessibilityService extends AccessibilityService {
         if (base.isEmpty()) return;
         executor.execute(() -> {
             try {
-                URL url = new URL(base + "/api/result");
-                HttpURLConnection c = (HttpURLConnection) url.openConnection();
-                c.setRequestMethod("POST");
-                c.setDoOutput(true);
-                c.setConnectTimeout(6000);
-                c.setReadTimeout(6000);
-                c.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
                 JSONObject j = new JSONObject();
                 j.put("id", id);
                 j.put("result", msg);
-                OutputStream os = c.getOutputStream();
-                os.write(j.toString().getBytes(StandardCharsets.UTF_8));
-                os.close();
-                c.getResponseCode();
-                c.disconnect();
+                postJson(base + "/api/result", j);
             } catch (Exception ignored) {}
         });
     }
