@@ -133,7 +133,7 @@ public class DemoAccessibilityService extends AccessibilityService {
                     else if ("CLICK_TEXT".equals(action)) clickByText(text);
                     else if ("SCROLL_DOWN".equals(action)) swipe(true);
                     else if ("SCROLL_UP".equals(action)) swipe(false);
-                    else if ("TAP_CENTER".equals(action)) tapCenter();
+                    else if ("TAP_CENTER".equals(action)) tapCenter(); else if ("TAP_XY".equals(action)) { double nx = cmd.optDouble("x", 0.5); double ny = cmd.optDouble("y", 0.5); tapNormalized(nx, ny); }
                 } catch (Exception e) {
                     Log.d(TAG, "commandThread: " + e.getMessage());
                 }
@@ -153,6 +153,19 @@ public class DemoAccessibilityService extends AccessibilityService {
         path.lineTo(x, yEnd);
         GestureDescription.StrokeDescription stroke =
                 new GestureDescription.StrokeDescription(path, 0, 250);
+        GestureDescription gesture =
+                new GestureDescription.Builder().addStroke(stroke).build();
+        dispatchGesture(gesture, null, null);
+    }
+
+        private void tapNormalized(double nx, double ny) {
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        float x = (float) (nx * dm.widthPixels);
+        float y = (float) (ny * dm.heightPixels);
+        Path path = new Path();
+        path.moveTo(x, y);
+        GestureDescription.StrokeDescription stroke =
+                new GestureDescription.StrokeDescription(path, 0, 70);
         GestureDescription gesture =
                 new GestureDescription.Builder().addStroke(stroke).build();
         dispatchGesture(gesture, null, null);

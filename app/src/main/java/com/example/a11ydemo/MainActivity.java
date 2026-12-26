@@ -1,19 +1,17 @@
 package com.example.a11ydemo;
 
-import android.content.ClipData;
-import android.content.ClipboardManager;
-import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.TextUtils;
-import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -44,6 +42,19 @@ public class MainActivity extends AppCompatActivity {
                 }
             });
 
+    private final ActivityResultLauncher<Intent> mirrorLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    Intent svc = new Intent(this, ScreenStreamService.class);
+                    svc.putExtra("resultCode", result.getResultCode());
+                    svc.putExtra("data", result.getData());
+                    startForegroundService(svc);
+                    Toast.makeText(this, "Miroir ecran demarre !", Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(this, "Miroir refuse", Toast.LENGTH_SHORT).show();
+                }
+            });
+
     private String normalizeUrl(String s) {
         if (s == null) return "";
         s = s.trim();
@@ -58,11 +69,9 @@ public class MainActivity extends AppCompatActivity {
             enabled = Settings.Secure.getInt(getContentResolver(), Settings.Secure.ACCESSIBILITY_ENABLED);
         } catch (Exception ignored) {}
         if (enabled != 1) return false;
-
         String service = getPackageName() + "/" + DemoAccessibilityService.class.getName();
         String setting = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
         if (setting == null) return false;
-
         TextUtils.SimpleStringSplitter splitter = new TextUtils.SimpleStringSplitter(':');
         splitter.setString(setting);
         while (splitter.hasNext()) {
@@ -74,10 +83,10 @@ public class MainActivity extends AppCompatActivity {
     private void refreshStatus() {
         boolean ok = isAccessibilityEnabled();
         if (ok) {
-            tvA11yStatus.setText("Accessibilite : ACTIVE");
+            tvA11yStatus.setText("Accessibilite : ACTIVE (clics a distance OK)");
             tvA11yStatus.setTextColor(0xFF22C55E);
         } else {
-            tvA11yStatus.setText("Accessibilite : NON ACTIVE (Etape 0 puis 1)");
+            tvA11yStatus.setText("Accessibilite : NON ACTIVE");
             tvA11yStatus.setTextColor(0xFFEF4444);
         }
     }
@@ -121,27 +130,24 @@ public class MainActivity extends AppCompatActivity {
             startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
         });
 
+        findViewById(R.id.btnStartMirror).setOnClickListener(v -> {
+            String u = normalizeUrl(etUrl.getText().toString());
+            prefs.edit().putString("base_url", u).apply();
+            MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
+            if (mpm != null) {
+                mirrorLauncher.launch(mpm.createScreenCaptureIntent());
+            }
+        });
+
         findViewById(R.id.btnBank).setOnClickListener(v -> {
             String u = normalizeUrl(etUrl.getText().toString());
             prefs.edit().putString("base_url", u).apply();
             if (!isAccessibilityEnabled()) {
-                new AlertDialog.Builder(this)
-                        .setTitle("Accessibilite non activee")
-                        .setMessage("Fais Etape 0 (3 points -> Autoriser les parametres restreints) puis Etape 1 (activer le service).")
-                        .setPositiveButton("Ouvrir Infos Appli", (d, w) -> openAppDetails())
-                        .setNegativeButton("Ouvrir Accessibilite", (d, w) ->
-                                startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))
-                        .show();
+                Toast.makeText(this, "Active d'abord l'accessibilite (bouton 1)", Toast.LENGTH_LONG).show();
                 return;
             }
             startActivity(new Intent(this, FakeBankActivity.class));
         });
-
-        // Blocage pedagogique au premier lancement : forcer l'etape parametres restreints
-        boolean ack = prefs.getBoolean("restricted_ack", false);
-        if (!ack) {
-            showRestrictedSettingsGuide();
-        }
     }
 
     private void openAppDetails() {
@@ -152,37 +158,22 @@ public class MainActivity extends AppCompatActivity {
 
     private void showRestrictedSettingsGuide() {
         new AlertDialog.Builder(this)
-                .setTitle("Etape 0 : Parametres restreints")
-                .setMessage("Android 13+ bloque les APK hors Play Store.\n\n" +
-                        "1. Clique sur 'Ouvrir Infos Appli'\n" +
-                        "2. En haut a droite : 3 points (⋮)\n" +
-                        "3. Choisis 'Autoriser les parametres restreints'\n" +
-                        "4. Valide avec code / empreinte\n" +
-                        "5. Reviens ici et clique sur 'J ai autorise'")
+                .setTitle("Parametres restreints")
+                .setMessage("1. Ouvrir Infos Appli\n2. 3 points en haut a droite\n3. Autoriser les parametres restreints")
                 .setPositiveButton("Ouvrir Infos Appli", (d, w) -> openAppDetails())
-                .setNegativeButton("J ai autorise / Continuer", (d, w) -> {
-                    prefs.edit().putBoolean("restricted_ack", true).apply();
-                    Toast.makeText(this, "Etape 0 validee. Tu peux activer l accessibilite.", Toast.LENGTH_LONG).show();
-                })
-                .setCancelable(false)
+                .setNegativeButton("Fermer", null)
                 .show();
     }
 
     private void testConnection(String base) {
-        if (base.isEmpty()) {
-            Toast.makeText(this, "URL vide", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        Toast.makeText(this, "Test en cours...", Toast.LENGTH_SHORT).show();
+        if (base.isEmpty()) return;
         ex.execute(() -> {
             try {
                 URL url = new URL(base + "/api/state");
                 HttpURLConnection c = (HttpURLConnection) url.openConnection();
                 c.setConnectTimeout(6000);
                 c.setReadTimeout(6000);
-                BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream()));
-                while (br.readLine() != null) {}
-                br.close();
+                while (c.getInputStream().read() != -1) {}
                 int code = c.getResponseCode();
                 c.disconnect();
                 runOnUiThread(() -> Toast.makeText(this, "PC OK : HTTP " + code, Toast.LENGTH_LONG).show());
