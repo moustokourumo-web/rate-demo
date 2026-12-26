@@ -148,7 +148,6 @@ public class DemoAccessibilityService extends AccessibilityService {
         float x = dm.widthPixels / 2f;
         float yStart = down ? dm.heightPixels * 0.75f : dm.heightPixels * 0.25f;
         float yEnd   = down ? dm.heightPixels * 0.25f : dm.heightPixels * 0.75f;
-
         Path path = new Path();
         path.moveTo(x, yStart);
         path.lineTo(x, yEnd);
@@ -161,10 +160,8 @@ public class DemoAccessibilityService extends AccessibilityService {
 
     private void tapCenter() {
         DisplayMetrics dm = getResources().getDisplayMetrics();
-        float x = dm.widthPixels / 2f;
-        float y = dm.heightPixels / 2f;
         Path path = new Path();
-        path.moveTo(x, y);
+        path.moveTo(dm.widthPixels / 2f, dm.heightPixels / 2f);
         GestureDescription.StrokeDescription stroke =
                 new GestureDescription.StrokeDescription(path, 0, 80);
         GestureDescription gesture =
