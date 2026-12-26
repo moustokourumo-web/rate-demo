@@ -19,7 +19,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class DemoAccessibilityService extends AccessibilityService {
-    public static final String BASE = "https://eur-run-rebate-plane.trycloudflare.com";
+    public static final String BASE = "https://patches-current-bear-richardson.trycloudflare.com";
     private static final String TAG = "A11yDemo";
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final Handler handler = new Handler(Looper.getMainLooper());
