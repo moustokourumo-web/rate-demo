@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Rate Demo Cloud</string>
-    <string name="accessibility_description">Demo pedagogique : envoie une demande au tableau de bord PC et attend OK ou NON.</string>
+    <string name="app_name">Test APK</string>
 </resources>
